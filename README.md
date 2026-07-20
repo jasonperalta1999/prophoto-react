@@ -80,7 +80,7 @@ DELETE  /fotografia/:id
 Clonar el repositorio:
 
 ```bash
-git clone URL_DEL_REPOSITORIO
+git clone https://github.com/jasonperalta1999/prophoto-react
 ```
 
 Entrar a la carpeta:
