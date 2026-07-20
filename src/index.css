@@ -185,3 +185,47 @@ footer{
 
 
 }
+
+/* GALERÍA DEL MODAL */
+
+.gallery-modal-img {
+  height: 520px;
+  object-fit: cover;
+  background-color: #111;
+}
+
+#carouselGaleria .carousel-control-prev,
+#carouselGaleria .carousel-control-next {
+  width: 10%;
+}
+
+#carouselGaleria .carousel-control-prev-icon,
+#carouselGaleria .carousel-control-next-icon {
+  background-color: rgba(0, 0, 0, 0.7);
+  border-radius: 50%;
+  background-size: 55%;
+  padding: 1.4rem;
+}
+
+.accordion-button:not(.collapsed) {
+  color: #111;
+  background-color: rgba(212, 175, 55, 0.15);
+  box-shadow: none;
+}
+
+.accordion-button:focus {
+  border-color: #d4af37;
+  box-shadow: 0 0 0 0.2rem rgba(212, 175, 55, 0.25);
+}
+
+@media (max-width: 768px) {
+  .gallery-modal-img {
+    height: 320px;
+  }
+}
+
+@media (max-width: 480px) {
+  .gallery-modal-img {
+    height: 240px;
+  }
+}

@@ -1,9 +1,28 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import Buscador from "../components/Buscador";
 import SolicitudCard from "../components/SolicitudCard";
 import { obtenerSolicitudes } from "../services/solicitudesApi";
+
+function filtrarSolicitudesValidas(datos) {
+  return datos.filter(
+    (solicitud) =>
+      solicitud &&
+      solicitud._id &&
+      solicitud.cliente &&
+      typeof solicitud.cliente === "object" &&
+      typeof solicitud.cliente.nombre === "string" &&
+      typeof solicitud.cliente.email === "string" &&
+      typeof solicitud.cliente.telefono === "string" &&
+      typeof solicitud.paqueteId === "string" &&
+      typeof solicitud.fechaEvento === "string" &&
+      typeof solicitud.ubicacion === "string" &&
+      solicitud.presupuestoEstimado !== undefined &&
+      solicitud.presupuestoEstimado !== null &&
+      typeof solicitud.estado === "string"
+  );
+}
 
 function VerSolicitudes() {
   const [solicitudes, setSolicitudes] = useState([]);
@@ -11,49 +30,65 @@ function VerSolicitudes() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
 
-  const cargarSolicitudes = useCallback(async () => {
+  /*
+    Carga inicial desde la API.
+
+    El estado "cargando" ya comienza en true, por lo que no
+    necesitamos actualizarlo de forma sincrónica dentro del efecto.
+  */
+  useEffect(() => {
+    let componenteActivo = true;
+
+    const cargarInicial = async () => {
+      try {
+        const datos = await obtenerSolicitudes();
+
+        if (componenteActivo) {
+          setSolicitudes(filtrarSolicitudesValidas(datos));
+        }
+      } catch (errorCapturado) {
+        if (componenteActivo) {
+          setError(
+            errorCapturado.message ||
+              "No fue posible obtener las solicitudes."
+          );
+        }
+      } finally {
+        if (componenteActivo) {
+          setCargando(false);
+        }
+      }
+    };
+
+    cargarInicial();
+
+    return () => {
+      componenteActivo = false;
+    };
+  }, []);
+
+  /*
+    Esta función se ejecuta desde el botón Reintentar.
+    Como responde a un evento del usuario, puede actualizar
+    inmediatamente los estados de carga y error.
+  */
+  const recargarSolicitudes = async () => {
     setCargando(true);
     setError("");
 
     try {
       const datos = await obtenerSolicitudes();
 
-      /*
-        La API es compartida entre varios cursos.
-        Filtramos solamente los documentos que respetan
-        la estructura oficial del proyecto ProPhoto.
-      */
-      const solicitudesValidas = datos.filter(
-        (solicitud) =>
-          solicitud &&
-          solicitud._id &&
-          solicitud.cliente &&
-          typeof solicitud.cliente === "object" &&
-          typeof solicitud.cliente.nombre === "string" &&
-          typeof solicitud.cliente.email === "string" &&
-          typeof solicitud.cliente.telefono === "string" &&
-          typeof solicitud.paqueteId === "string" &&
-          typeof solicitud.fechaEvento === "string" &&
-          typeof solicitud.ubicacion === "string" &&
-          solicitud.presupuestoEstimado !== undefined &&
-          solicitud.presupuestoEstimado !== null &&
-          typeof solicitud.estado === "string"
-      );
-
-      setSolicitudes(solicitudesValidas);
-    } catch (error) {
+      setSolicitudes(filtrarSolicitudesValidas(datos));
+    } catch (errorCapturado) {
       setError(
-        error.message ||
+        errorCapturado.message ||
           "No fue posible obtener las solicitudes."
       );
     } finally {
       setCargando(false);
     }
-  }, []);
-
-  useEffect(() => {
-    cargarSolicitudes();
-  }, [cargarSolicitudes]);
+  };
 
   const textoBusqueda = busqueda.trim().toLowerCase();
 
@@ -96,7 +131,10 @@ function VerSolicitudes() {
         </div>
 
         <div className="d-flex flex-wrap gap-2">
-          <Link to="/" className="btn btn-outline-secondary">
+          <Link
+            to="/"
+            className="btn btn-outline-secondary"
+          >
             <i className="bi bi-house me-1"></i>
             Volver a la landing
           </Link>
@@ -123,7 +161,7 @@ function VerSolicitudes() {
           <button
             type="button"
             className="btn btn-sm btn-danger ms-3"
-            onClick={cargarSolicitudes}
+            onClick={recargarSolicitudes}
           >
             Reintentar
           </button>
@@ -151,7 +189,9 @@ function VerSolicitudes() {
         <>
           <p className="text-muted">
             Registros encontrados:{" "}
-            <strong>{solicitudesFiltradas.length}</strong>
+            <strong>
+              {solicitudesFiltradas.length}
+            </strong>
           </p>
 
           {solicitudesFiltradas.length === 0 ? (
@@ -162,12 +202,14 @@ function VerSolicitudes() {
             </div>
           ) : (
             <div className="row g-4">
-              {solicitudesFiltradas.map((solicitud) => (
-                <SolicitudCard
-                  key={solicitud._id}
-                  solicitud={solicitud}
-                />
-              ))}
+              {solicitudesFiltradas.map(
+                (solicitud) => (
+                  <SolicitudCard
+                    key={solicitud._id}
+                    solicitud={solicitud}
+                  />
+                )
+              )}
             </div>
           )}
         </>

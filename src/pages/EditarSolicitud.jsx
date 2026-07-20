@@ -21,41 +21,63 @@ function EditarSolicitud() {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    const cargarSolicitud = async () => {
-      setCargandoDatos(true);
-      setError("");
+  /*
+    Carga la solicitud seleccionada desde la API.
 
+    Se utiliza una variable de control para evitar
+    actualizar el estado si el componente ya se desmontó.
+  */
+  useEffect(() => {
+    let componenteActivo = true;
+
+    const cargarSolicitud = async () => {
       try {
         const datos = await obtenerSolicitudPorId(id);
 
-        setSolicitud(datos);
-      } catch (error) {
-        setError(
-          error.message ||
-            "No fue posible obtener la solicitud."
-        );
+        if (componenteActivo) {
+          setSolicitud(datos);
+        }
+      } catch (errorCapturado) {
+        if (componenteActivo) {
+          setError(
+            errorCapturado.message ||
+              "No fue posible obtener la solicitud."
+          );
+        }
       } finally {
-        setCargandoDatos(false);
+        if (componenteActivo) {
+          setCargandoDatos(false);
+        }
       }
     };
 
     cargarSolicitud();
+
+    return () => {
+      componenteActivo = false;
+    };
   }, [id]);
 
+  /*
+    Recibe los datos validados desde SolicitudForm
+    y ejecuta el PUT para actualizar la solicitud.
+  */
   const guardarCambios = async (solicitudActualizada) => {
     setGuardando(true);
     setError("");
 
     try {
-      await actualizarSolicitud(id, solicitudActualizada);
+      await actualizarSolicitud(
+        id,
+        solicitudActualizada
+      );
 
       alert("¡Solicitud actualizada correctamente!");
 
       navigate("/solicitudes");
-    } catch (error) {
+    } catch (errorCapturado) {
       setError(
-        error.message ||
+        errorCapturado.message ||
           "No fue posible actualizar la solicitud."
       );
     } finally {
@@ -65,7 +87,10 @@ function EditarSolicitud() {
 
   return (
     <main className="container py-5">
-      <div className="mx-auto" style={{ maxWidth: "850px" }}>
+      <div
+        className="mx-auto"
+        style={{ maxWidth: "850px" }}
+      >
         <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
           <div>
             <h1 className="fw-bold mb-1">
@@ -87,7 +112,10 @@ function EditarSolicitud() {
         </div>
 
         {error && (
-          <div className="alert alert-danger" role="alert">
+          <div
+            className="alert alert-danger"
+            role="alert"
+          >
             {error}
           </div>
         )}
@@ -99,7 +127,7 @@ function EditarSolicitud() {
               role="status"
             >
               <span className="visually-hidden">
-                Cargando...
+                Cargando solicitud...
               </span>
             </div>
 
@@ -109,13 +137,20 @@ function EditarSolicitud() {
           </div>
         )}
 
-        {!cargandoDatos && solicitud && (
+        {!cargandoDatos && !error && solicitud && (
           <SolicitudForm
+            key={solicitud._id}
             datosIniciales={solicitud}
             onSubmit={guardarCambios}
             textoBoton="Guardar cambios"
             cargando={guardando}
           />
+        )}
+
+        {!cargandoDatos && !error && !solicitud && (
+          <div className="alert alert-warning text-center">
+            No se encontró la solicitud seleccionada.
+          </div>
         )}
       </div>
     </main>
